@@ -1,0 +1,31 @@
+$ curl -i http://localhost:3000/api/health        (booking API running)
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+x-correlation-id: exam-FA23-BCS-143
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+cache-control: no-store
+content-type: application/json
+Date: Fri, 25 Dec 2026 11:20:47 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"status":"healthy","uptime":1,"timestamp":"2026-12-25T11:20:47.567Z","dependencies":{"api":"up"}}
+
+$ curl -i http://localhost:3000/api/health        (booking API stopped)
+HTTP/1.1 503 Service Unavailable
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+x-correlation-id: 8ba59937-7cb4-4eef-bfec-d468077d08eb
+vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+cache-control: no-store
+content-type: application/json
+Date: Fri, 25 Dec 2026 11:20:49 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+{"status":"unhealthy","uptime":3,"timestamp":"2026-12-25T11:20:49.187Z","dependencies":{"api":"down"}}

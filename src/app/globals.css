@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@theme {
+  --color-page: #e8eeea;
+  --color-paper: #fcfdfb;
+  --color-stub: #d3e3d9;
+  --color-line: #b9c8be;
+  --color-ink: #16302a;
+  --color-soft: #4c635b;
+  --color-green: #0f5a45;
+  --color-green-dark: #0a4132;
+  --color-stamp: #b02a24;
+  --color-amber: #855400;
+  --color-blue: #1f4f82;
+  --font-sans: var(--font-sofia), system-ui, sans-serif;
+  --font-narrow: var(--font-sofia-condensed), "Arial Narrow", sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  body {
+    @apply bg-page font-sans text-ink antialiased;
+    font-size: 1.0625rem;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-bold text-balance;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-green);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center rounded-sm border-2 border-green px-5 py-2 font-semibold transition-colors disabled:opacity-60;
+  }
+  .btn-solid {
+    @apply bg-green text-white hover:border-green-dark hover:bg-green-dark;
+  }
+  .btn-line {
+    @apply text-green hover:bg-green hover:text-white;
+  }
+  .field {
+    @apply w-full rounded-sm border-2 border-line bg-white px-3 py-2 text-ink placeholder:text-soft aria-invalid:border-stamp;
+  }
+  .panel {
+    @apply rounded-sm border border-line bg-paper;
+  }
+
+  /* The appointment slip: a time stub, a perforated line, then the details. */
+  .slip {
+    --notch: 9px;
+    --stub: 8.25rem;
+    @apply grid grid-cols-[var(--stub)_1fr] bg-paper;
+    mask:
+      radial-gradient(circle var(--notch) at var(--stub) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+      radial-gradient(circle var(--notch) at var(--stub) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+  }
+  .slip-stub {
+    @apply flex flex-col justify-center border-r-2 border-dashed border-line bg-stub px-4 py-5;
+  }
+  .slip-time {
+    @apply font-narrow text-[2.6rem] leading-none font-extrabold tabular-nums;
+  }
+
+  /* Rubber stamp, for statuses. */
+  .stamp {
+    @apply inline-block rounded-sm border-2 border-current px-2 font-narrow text-lg leading-snug font-bold;
+  }
+}

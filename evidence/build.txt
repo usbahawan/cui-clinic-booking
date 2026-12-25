@@ -1,0 +1,44 @@
+
+> lab-final@0.1.0 build
+> next build
+
+   ▲ Next.js 15.5.29
+   - Environments: .env.local
+
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 2.7s
+   Linting and checking validity of types ...
+   Collecting page data ...
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS  Revalidate  Expire
+┌ ○ /                                      167 B         106 kB
+├ ○ /_not-found                            140 B         103 kB
+├ ƒ /api/auth/[...nextauth]                140 B         103 kB
+├ ƒ /api/bookings                          140 B         103 kB
+├ ƒ /api/health                            140 B         103 kB
+├ ƒ /api/resources                         140 B         103 kB
+├ ƒ /api/staff/bookings                    140 B         103 kB
+├ ƒ /api/staff/bookings/[id]               140 B         103 kB
+├ ƒ /dashboard                           30.7 kB         143 kB
+├ ○ /forbidden                             167 B         106 kB
+├ ○ /icon.svg                                0 B            0 B
+├ ○ /login                                 924 B         113 kB
+├ ƒ /resources                             165 B         106 kB
+├ ● /resources/[id]                        165 B         106 kB          1m      1y
+├   ├ /resources/1                                                       1m      1y
+├   ├ /resources/2                                                       1m      1y
+├   ├ /resources/3                                                       1m      1y
+├   └ [+12 more paths]
+└ ƒ /staff                               1.01 kB         104 kB
++ First Load JS shared by all             103 kB
+  ├ chunks/255-73938ce8a8eac1ad.js       46.6 kB
+  ├ chunks/4bd1b696-c023c6e3521b1417.js  54.2 kB
+  └ other shared chunks (total)          1.99 kB
+
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand
+

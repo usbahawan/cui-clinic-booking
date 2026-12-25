@@ -1,0 +1,13 @@
+
+> lab-final@0.1.0 test:e2e
+> playwright test
+
+
+Running 4 tests using 1 worker
+
+  ok 1 e2e\booking.spec.ts:9:1 › student1 logs in, books a slot and sees it in the list (1.3s)
+  ok 2 e2e\booking.spec.ts:26:1 › a slot that is already taken shows the API message (709ms)
+  ok 3 e2e\booking.spec.ts:37:1 › only staff can open /staff and confirm an appointment (1.1s)
+  ok 4 e2e\booking.spec.ts:55:1 › an unknown slot shows the custom 404 with the footer (371ms)
+
+  4 passed (30.4s)
