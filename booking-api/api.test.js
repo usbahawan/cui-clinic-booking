@@ -68,3 +68,9 @@ test('status only moves forward, and cancelling frees the slot', async () => {
   assert.equal((await patch('cancelled')).status, 200);
   assert.equal((await call('GET', '/resources/1')).body.data.available, true);
 });
+
+test('when five requests want the same slot at once, only one gets it', async () => {
+  const body = { resourceId: 5, reason: 'Tooth pain at night' };
+  const answers = await Promise.all([1, 2, 3, 4, 5].map(() => call('POST', '/bookings', { token: student, body })));
+  assert.deepEqual(answers.map((answer) => answer.status).sort(), [201, 409, 409, 409, 409]);
+});

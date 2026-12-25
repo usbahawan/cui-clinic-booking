@@ -62,25 +62,28 @@ const positiveInt = (value, fallback) => {
   return Number.isInteger(number) && number > 0 ? number : fallback;
 };
 
-api.get('/resources', (req, res) => {
+// Express 4 does not catch errors from async handlers, so pass them on to the error handler.
+const run = (handler) => (req, res, next) => handler(req, res).catch(next);
+
+api.get('/resources', run(async (req, res) => {
   const page = positiveInt(req.query.page, 1);
   const limit = Math.min(positiveInt(req.query.limit, 6), 100);
   const q = String(req.query.q || '').trim().toLowerCase();
-  const matches = store.resources.filter((resource) =>
-    [resource.title, resource.doctor, resource.room].some((field) => field.toLowerCase().includes(q)));
+  const matches = (await store.listSlots()).filter((slot) =>
+    [slot.title, slot.doctor, slot.room].some((field) => field.toLowerCase().includes(q)));
   res.json({
-    data: matches.slice((page - 1) * limit, page * limit).map(store.resourceView),
+    data: matches.slice((page - 1) * limit, page * limit),
     meta: { page, limit, total: matches.length, totalPages: Math.ceil(matches.length / limit) },
   });
-});
+}));
 
-api.get('/resources/:id', (req, res) => {
-  const resource = store.findResource(req.params.id);
-  if (!resource) return fail(res, 404, 'Clinic slot not found');
-  res.json({ data: store.resourceView(resource) });
-});
+api.get('/resources/:id', run(async (req, res) => {
+  const slot = await store.getSlot(req.params.id);
+  if (!slot) return fail(res, 404, 'Clinic slot not found');
+  res.json({ data: slot });
+}));
 
-api.post('/bookings', requireRole('student'), (req, res) => {
+api.post('/bookings', requireRole('student'), run(async (req, res) => {
   const { resourceId, reason } = req.body || {};
   const errors = {};
   if (!Number.isInteger(resourceId) || resourceId < 1) errors.resourceId = 'Choose a clinic slot';
@@ -89,38 +92,28 @@ api.post('/bookings', requireRole('student'), (req, res) => {
   }
   if (Object.keys(errors).length) return fail(res, 422, 'Please check the form', errors);
 
-  const resource = store.findResource(resourceId);
-  if (!resource) return fail(res, 404, 'Clinic slot not found');
+  const { booking, error, message } = await store.createBooking(resourceId, req.user, reason.trim());
+  if (error === 409) req.log.warn({ resourceId }, 'booking rejected, slot already taken');
+  if (error) return fail(res, error, message);
+  res.status(201).json({ data: booking });
+}));
 
-  const booking = store.createBooking(resource, req.user, reason.trim());
-  if (!booking) {
-    req.log.warn({ resourceId }, 'booking rejected, slot already taken');
-    return fail(res, 409, 'Slot already taken');
-  }
-  res.status(201).json({ data: store.bookingView(booking) });
-});
-
-const newestFirst = (list) => [...list].reverse().map(store.bookingView);
-
-api.get('/bookings/mine', requireRole('student'), (req, res) => {
-  res.json({ data: newestFirst(store.bookings.filter((booking) => booking.studentId === req.user.id)) });
-});
+api.get('/bookings/mine', requireRole('student'), run(async (req, res) => {
+  res.json({ data: await store.listBookings(req.user.id) });
+}));
 
 // Kept from the midterm: staff need the full list to manage it.
-api.get('/bookings', requireRole('staff'), (req, res) => res.json({ data: newestFirst(store.bookings) }));
+api.get('/bookings', requireRole('staff'), run(async (req, res) => {
+  res.json({ data: await store.listBookings() });
+}));
 
-api.patch('/bookings/:id/status', requireRole('staff'), (req, res) => {
+api.patch('/bookings/:id/status', requireRole('staff'), run(async (req, res) => {
   const { status } = req.body || {};
-  if (!Object.hasOwn(store.NEXT_STATUS, String(status))) return fail(res, 422, 'Unknown status');
-  const booking = store.bookings.find((candidate) => candidate.id === Number(req.params.id));
-  if (!booking) return fail(res, 404, 'Appointment not found');
-  if (!store.NEXT_STATUS[booking.status].includes(status)) {
-    return fail(res, 409, `Cannot change status from ${booking.status} to ${status}`);
-  }
-  booking.status = status;
-  booking.updatedAt = new Date().toISOString();
-  res.json({ data: store.bookingView(booking) });
-});
+  if (!store.isStatus(status)) return fail(res, 422, 'Unknown status');
+  const { booking, error, message } = await store.changeStatus(req.params.id, status);
+  if (error) return fail(res, error, message);
+  res.json({ data: booking });
+}));
 
 app.use('/api/v1', api);
 app.use((req, res) => fail(res, 404, 'Route not found'));

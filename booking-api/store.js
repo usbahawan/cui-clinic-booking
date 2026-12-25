@@ -1,5 +1,6 @@
-// In-memory data, same idea as the midterm. It starts fresh whenever the process restarts.
+// The clinic's data and rules, same idea as the midterm.
 const bcrypt = require('bcryptjs');
+const storage = require('./storage');
 
 const ACTIVE = ['pending', 'confirmed'];
 
@@ -59,35 +60,91 @@ const SCHEDULE = [
   ['eye', 4, '14:30', '15:00'], ['counselling', 5, '10:15', '11:00'], ['dental', 5, '12:30', '13:00'],
 ];
 
-const resources = SCHEDULE.map(([clinic, day, startTime, endTime], index) => ({
-  id: index + 1, ...CLINICS[clinic], date: workingDay(day), startTime, endTime,
-}));
+const findSlot = (id) => {
+  const index = Number(id) - 1;
+  if (!SCHEDULE[index]) return undefined;
+  const [clinic, day, startTime, endTime] = SCHEDULE[index];
+  return { id: index + 1, ...CLINICS[clinic], date: workingDay(day), startTime, endTime };
+};
 
-const bookings = [];
-let nextBookingId = 1;
+const isTaken = (state, resourceId) =>
+  state.bookings.some((booking) => booking.resourceId === resourceId && ACTIVE.includes(booking.status));
+const withSlot = (booking) => ({ ...booking, resource: findSlot(booking.resourceId) });
 
-const findResource = (id) => resources.find((resource) => resource.id === Number(id));
-const isTaken = (resourceId) =>
-  bookings.some((booking) => booking.resourceId === resourceId && ACTIVE.includes(booking.status));
-const resourceView = (resource) => ({ ...resource, available: !isTaken(resource.id) });
-const bookingView = (booking) => ({ ...booking, resource: findResource(booking.resourceId) });
-
-// Check and insert happen in one synchronous step, so two students cannot both win a slot.
-// Returns null when the slot is already taken.
-function createBooking(resource, user, reason) {
-  if (isTaken(resource.id)) return null;
+function addBooking(state, resourceId, user, reason) {
   const now = new Date().toISOString();
   const booking = {
-    id: nextBookingId++, resourceId: resource.id, studentId: user.id, studentName: user.name,
+    id: state.bookings.length + 1, resourceId, studentId: user.id, studentName: user.name,
     reason, status: 'pending', createdAt: now, updatedAt: now,
   };
-  bookings.push(booking);
+  state.bookings.push(booking);
   return booking;
 }
 
-// One slot starts as booked so the "taken" state and the 409 rule can be seen straight away.
-createBooking(resources[1], users[1], 'Follow-up visit');
+// The slots always start tomorrow, so they move on every day. Bookings start again with them.
+function today() {
+  return new Date().toISOString().slice(0, 10);
+}
 
-module.exports = {
-  users, resources, bookings, NEXT_STATUS, findResource, resourceView, bookingView, createBooking,
-};
+async function load() {
+  const { state, version } = await storage.read();
+  if (state?.day === today()) return { state, version };
+
+  const fresh = { day: today(), bookings: [] };
+  // One slot starts as booked, so the "taken" state and the 409 rule can be seen straight away.
+  addBooking(fresh, 2, users[1], 'Follow-up visit');
+  return { state: fresh, version };
+}
+
+// Read, change, save. If somebody saved in between, do it again with their data.
+// That is what stops two students from both getting the same slot.
+async function update(change) {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const { state, version } = await load();
+    const result = change(state);
+    if (result.error || (await storage.write(state, version))) return result;
+    await new Promise((resolve) => setTimeout(resolve, Math.random() * 100));
+  }
+  throw new Error('Too many people are saving at the same time');
+}
+
+async function listSlots() {
+  const { state } = await load();
+  return SCHEDULE.map((_, index) => ({ ...findSlot(index + 1), available: !isTaken(state, index + 1) }));
+}
+
+async function getSlot(id) {
+  const slot = findSlot(id);
+  return slot && { ...slot, available: !isTaken((await load()).state, slot.id) };
+}
+
+async function listBookings(studentId) {
+  const { state } = await load();
+  return state.bookings
+    .filter((booking) => studentId === undefined || booking.studentId === studentId)
+    .reverse()
+    .map(withSlot);
+}
+
+const createBooking = (resourceId, user, reason) =>
+  update((state) => {
+    if (!findSlot(resourceId)) return { error: 404, message: 'Clinic slot not found' };
+    if (isTaken(state, resourceId)) return { error: 409, message: 'Slot already taken' };
+    return { booking: withSlot(addBooking(state, resourceId, user, reason)) };
+  });
+
+const changeStatus = (id, status) =>
+  update((state) => {
+    const booking = state.bookings.find((candidate) => candidate.id === Number(id));
+    if (!booking) return { error: 404, message: 'Appointment not found' };
+    if (!NEXT_STATUS[booking.status].includes(status)) {
+      return { error: 409, message: `Cannot change status from ${booking.status} to ${status}` };
+    }
+    booking.status = status;
+    booking.updatedAt = new Date().toISOString();
+    return { booking: withSlot(booking) };
+  });
+
+const isStatus = (value) => Object.hasOwn(NEXT_STATUS, String(value));
+
+module.exports = { users, isStatus, listSlots, getSlot, listBookings, createBooking, changeStatus };

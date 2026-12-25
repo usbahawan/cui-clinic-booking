@@ -29,3 +29,24 @@ Keep-Alive: timeout=5
 Transfer-Encoding: chunked
 
 {"status":"unhealthy","uptime":3,"timestamp":"2026-12-25T11:20:49.187Z","dependencies":{"api":"down"}}
+
+
+$ curl -i -H "x-correlation-id: exam-FA23-BCS-143" https://cui-clinic-booking.vercel.app/api/health        (live site)
+HTTP/1.1 200 OK
+Age: 0
+Cache-Control: no-store
+Content-Type: application/json
+Date: Fri, 25 Dec 2026 11:41:49 GMT
+Referrer-Policy: strict-origin-when-cross-origin
+Server: Vercel
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+Vary: rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch
+X-Content-Type-Options: nosniff
+X-Correlation-Id: exam-FA23-BCS-143
+X-Frame-Options: DENY
+X-Matched-Path: /api/health
+X-Vercel-Cache: MISS
+X-Vercel-Id: bom1::iad1::nsgks-1798198908934-f44c6efa8fcc
+Transfer-Encoding: chunked
+
+{"status":"healthy","uptime":50,"timestamp":"2026-12-25T11:41:49.152Z","dependencies":{"api":"up"}}

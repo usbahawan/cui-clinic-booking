@@ -7,6 +7,8 @@ Students find a free slot at the campus clinic and book it. Staff confirm, compl
 - `src/` is the Next.js frontend (App Router, TypeScript, Tailwind CSS)
 - `booking-api/` is my midterm Express API, updated to the `/api/v1` contract of this exam
 
+**Live site:** https://cui-clinic-booking.vercel.app ([health check](https://cui-clinic-booking.vercel.app/api/health))
+
 Test accounts: `student1` and `staff1`, password `pass1234`.
 
 ## Run it
@@ -44,7 +46,7 @@ npm run test:e2e    # Playwright, uses your installed Chrome and starts both ser
 
 Two Vercel projects from this one repository:
 
-1. **API:** root directory `booking-api`, environment variable `JWT_SECRET`.
+1. **API:** root directory `booking-api`, environment variable `JWT_SECRET`, and a private Blob store connected to it.
 2. **Frontend:** root directory `.`, environment variables `API_BASE_URL` (the API's address) and `NEXTAUTH_SECRET`.
 
 Deploy the API first, because the frontend build reads the slots from it.
