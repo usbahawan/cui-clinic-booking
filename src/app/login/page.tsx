@@ -11,9 +11,6 @@ export default function LoginPage() {
       <Suspense>
         <LoginForm />
       </Suspense>
-      <p className="mt-5 text-soft">
-        Test accounts: <b>student1</b> or <b>staff1</b>, password <b>pass1234</b>
-      </p>
     </section>
   );
 }
